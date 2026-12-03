@@ -16,10 +16,15 @@ window.DC_DEMO = true;   // демо без сервера: см. экран п�
       FAC = f; FAC.byKey = {}; FAC.list.forEach(function (x) { FAC.byKey[x.key] = x; x.byV = {}; x.values.forEach(function (v) { x.byV[v.v] = v; }); });
     }));
   }
+  /* метатеги старого сайта для разделов, тегов и брендов — тот же набор, что отдаёт PHP (data/seo-old.php → pages) */
+  var OLD = {}, oldP = null;
+  function loadOld() { return oldP || (oldP = getJSON("/demo/seo-old.json").then(function (o) { OLD = o || {}; }, function () { OLD = {}; })); }
+  function oldMeta() { return location.search ? null : OLD[location.pathname.replace(/^\/+|\/+$/g, "").replace(/\/page\/\d+$/, "")] || null; }
+  function setDesc(d) { var m = document.querySelector('meta[name="description"]'); if (m && d) m.setAttribute("content", d); }
   function loadGoods() { return goodsP || (goodsP = getJSON("/demo/goods.json").then(function (g) { GOODS = g; })); }
   /* весь каталог обоев (списки, фильтры, поиск) — в компактном виде, раскрываем в обычные объекты */
   function load() {
-    return catP || (catP = Promise.all([getJSON("/demo/catalog.json"), loadFac()]).then(function (res) {
+    return catP || (catP = Promise.all([getJSON("/demo/catalog.json"), loadFac(), loadOld()]).then(function (res) {
       var c = res[0]; BRANDS = {};
       CAT = c.rows.map(function (r) {
         var b = c.brands[r[3]], cl = r[4] >= 0 ? c.colls[r[4]] : null, attrs = {}, a = r[17];
@@ -88,7 +93,7 @@ window.DC_DEMO = true;   // демо без сервера: см. экран п�
   (function () {
     /* карточка товара: один файл на товар — весь каталог не нужен */
     if ((m = path.match(/^\/product\/([A-Za-z0-9_-]+)$/))) return Promise.all([getJSON("/demo/p/" + m[1] + ".json"), loadFac()]).then(function (res) { product(res[0]); });
-    if (GCATS[path]) return loadGoods().then(function () { goodsListing(path); });
+    if (GCATS[path]) return Promise.all([loadGoods(), loadOld()]).then(function () { goodsListing(path); });
     return load().then(function () {
       if (CATS[path]) return listing({ cat: path });
       if ((m = path.match(/^\/oboi\/([a-z0-9-]+)$/))) return listing({ tag: m[1] });
@@ -168,7 +173,9 @@ window.DC_DEMO = true;   // демо без сервера: см. экран п�
     if (xb && BRANDS[xb]) xparts.push(BRANDS[xb].name);
     if (xparts.length) h1 += ": " + xparts.join(", ");
     if (q) h1 = "Поиск: «" + q + "»";
-    document.title = h1 + (page > 1 ? " — страница " + page : "") + " | Decando";
+    var om = oldMeta(); if (om && om.h) h1 = om.h;
+    document.title = om && om.t ? om.t + (page > 1 ? " — страница " + page : "") : h1 + (page > 1 ? " — страница " + page : "") + " | Decando";
+    if (om) setDesc(om.d);
 
     /* адрес текущей страницы с другими параметрами */
     function url(ext, b, s, pg) {
@@ -308,7 +315,8 @@ window.DC_DEMO = true;   // демо без сервера: см. экран п�
     var descHtml = '<section class="pdesc"><div class="container"><h2 class="h3">Описание</h2><div class="prose"><p>' + esc(s1.join(" ")) + "</p><p>" + esc(s2.join(" ")) + "</p></div></div></section>";
     var snap = JSON.stringify({ id: P.id, sku: P.sku, title: P.title, brand: P.brand, coll: P.coll, price: P.price, old: P.old, unit: P.unit, thumb: P.thumb, img: P.img, type: P.type, typeLabel: P.typeLabel, roll: P.roll, rapport: P.rapport, badges: P.badges });
     var badges = DC.badgeHtml(P);
-    document.title = title + " — купить, " + (hasPrice ? rub(P.price) : "цена по запросу") + " | Decando";
+    document.title = P.mt || title + " — купить, " + (hasPrice ? rub(P.price) : "цена по запросу") + " | Decando";
+    setDesc(P.md);
     root.innerHTML =
       '<section class="page-head" style="padding-bottom:20px"><div class="container"><nav class="crumbs" aria-label="Навигация">' + crumbs(cr) + "</nav></div></section>" +
       '<div class="container"><div class="product" data-product data-pid="' + esc(P.id) + '" data-p="' + esc(snap) + '" data-ssr>' +
@@ -363,11 +371,13 @@ window.DC_DEMO = true;   // демо без сервера: см. экран п�
     var shown = all.slice((page - 1) * per, page * per);
     function url(nv, nb, ns, pg) { var q = new URLSearchParams(); if (nv) q.set("v", nv); if (nb) q.set("b", nb); if (ns !== "pop") q.set("sort", ns); var s = q.toString(); return p0 + (pg > 1 ? "/page/" + pg : "") + (s ? "?" + s : ""); }
     var h1 = C.h1, parts = []; if (v) parts.push(subs[v].label.toLowerCase()); if (b) parts.push(brands[b].label); if (parts.length) h1 += ": " + parts.join(", ");
+    var om = oldMeta(); if (om && om.h) h1 = om.h;
     var word = plural(total, "товар", "товара", "товаров"), root = "/product-category/" + C.kind;
     var intro = total + " " + word + (C.kind === "lepnina" && !v && subKeys.length ? ": " + subKeys.slice(0, 5).map(function (s) { return subs[s].label.toLowerCase(); }).join(", ") + " и другой декор" : "") +
       (brandKeys.length ? (C.kind === "lepnina" && !v ? " — " : " — бренды ") + brandKeys.slice(0, 4).map(function (s) { return brands[s].label; }).join(", ") : "") + ".";
     var cr = [["Главная", "/"], ["Каталог", "/catalog"]]; if (p0 !== root) cr.push([GCATS[root].h1, root]); cr.push([parts.length ? h1 : C.h1, null]);
-    document.title = h1 + (page > 1 ? " — страница " + page : "") + " | Decando";
+    document.title = om && om.t ? om.t + (page > 1 ? " — страница " + page : "") : h1 + (page > 1 ? " — страница " + page : "") + " | Decando";
+    if (om) setDesc(om.d);
     function opt(href, label, n, on, hid) { return '<a class="fopt' + (on ? " is-on" : "") + (hid && !on ? " is-hid" : "") + '" href="' + esc(href) + '"><i></i><span>' + esc(label) + "</span><em>" + n + "</em></a>"; }
     var side = "";
     if (!C.sub && C.kind === "lepnina" && subKeys.length) {
