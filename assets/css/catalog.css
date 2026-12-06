@@ -497,3 +497,26 @@ body.tryon-soon .tsoon { display: grid; place-items: center; position: relative;
 .spec-table td [data-go]:hover { color: var(--green-2); }
 .crumbs [data-go]:hover, .u-link[data-go]:hover { color: var(--green); }
 [data-go]:focus-visible { outline: 2px solid #df372f; outline-offset: 2px; }
+
+/* ---------- интро на главной (07.12): полосы обоев поднимаются одна за другой и открывают сайт ---------- */
+/* Показывается один раз за посещение (sessionStorage), пропускается нажатием и при «уменьшить движение».
+   Страница под ним грузится сразу; без JavaScript заставка уходит сама (dGone). */
+html.has-dintro { overflow: hidden; }
+.dintro { position: fixed; inset: 0; z-index: 1000; cursor: pointer; -webkit-tap-highlight-color: transparent; animation: dGone 0s linear 2.2s forwards; }
+.dintro__strips { position: absolute; inset: 0; display: flex; }
+.dintro__strips i { position: relative; flex: 1; background: linear-gradient(180deg, #242424 0%, #1b1b1b 100%); box-shadow: inset -1px 0 rgba(255, 255, 255, .05);
+  animation: dLift .8s cubic-bezier(.76, 0, .24, 1) both; animation-delay: calc(1s + var(--k) * .075s); will-change: transform; }
+.dintro__strips i::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: #df372f; }
+.dintro__brand { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; animation: dOut .32s ease .92s both; }
+.dintro__brand img { height: clamp(40px, 5.4vw, 60px); width: auto; animation: dUp .75s var(--ease) .08s both; }
+.dintro__line { width: 64px; height: 1px; background: #df372f; animation: dLine .6s var(--ease) .34s both; }
+.dintro__brand p { margin: 0; font: 600 10.5px/1 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: rgba(255, 255, 255, .62); animation: dUp .7s var(--ease) .46s both; }
+.dintro.is-skip .dintro__strips i { animation-delay: calc(var(--k) * .05s) !important; animation-duration: .5s; }
+.dintro.is-skip .dintro__brand { animation: dOut .15s ease both; }
+@keyframes dLift { to { transform: translateY(-101%); } }
+@keyframes dUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes dLine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes dOut { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes dGone { to { visibility: hidden; pointer-events: none; } }
+@media (max-width: 760px) { .dintro__strips i:nth-child(n+5) { display: none; } .dintro__brand { gap: 15px; } .dintro__brand p { font-size: 9.5px; letter-spacing: .26em; } }
+@media (prefers-reduced-motion: reduce) { .dintro { display: none; } }

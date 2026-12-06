@@ -18,7 +18,7 @@
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/css/fonts.css?v=bef71e49">
 <link rel="stylesheet" href="/assets/css/main.css?v=dca2ac61">
-<link rel="stylesheet" href="/assets/css/catalog.css?v=b5c64dfd">
+<link rel="stylesheet" href="/assets/css/catalog.css?v=a14d0f9e">
 <script>/* переход между страницами может быть пропущен браузером (вкладка в фоне) — это не ошибка */
 ["pageswap", "pagereveal"].forEach(function (t) { addEventListener(t, function (e) { var v = e.viewTransition; if (v) { v.ready.catch(function () {}); v.finished.catch(function () {}); v.updateCallbackDone && v.updateCallbackDone.catch(function () {}); } }); });</script>
 <script type="application/ld+json">
@@ -43,6 +43,13 @@
 
 </head>
 <body class="page-home tryon-soon" data-page="index">
+<div class="dintro" data-dintro aria-hidden="true">
+  <script>try{if(sessionStorage.getItem("dc_intro")||matchMedia("(prefers-reduced-motion: reduce)").matches){document.currentScript.parentNode.remove();}else{sessionStorage.setItem("dc_intro","1");document.documentElement.classList.add("has-dintro");}}catch(e){}</script>
+  <div class="dintro__strips"><i style="--k:2"></i><i style="--k:1"></i><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></div>
+  <div class="dintro__brand"><img src="/assets/img/logo-decando-light.svg" alt="" width="164" height="38"><span class="dintro__line"></span><p>торговый дом · с 2008 года</p></div>
+</div>
+<script>(function(){var n=document.querySelector("[data-dintro]"),r=document.documentElement,t;if(!n)return;function done(){clearTimeout(t);if(n.parentNode)n.parentNode.removeChild(n);r.classList.remove("has-dintro");}t=setTimeout(done,2050);n.addEventListener("click",function(){if(n.classList.contains("is-skip"))return;n.classList.add("is-skip");clearTimeout(t);t=setTimeout(done,700);});})();</script>
+
 <a class="skip" href="#main">Перейти к содержимому</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="logo-mark" viewBox="0 0 40 52"><path d="M5 50V21a15 15 0 0 1 30 0v29H5Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M14.5 23.5v19.5M13 23.5h6c6.8 0 10 4.2 10 9.75S25.8 43 19 43h-6" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
