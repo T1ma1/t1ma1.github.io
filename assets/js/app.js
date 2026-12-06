@@ -183,6 +183,11 @@
     document.body.classList.remove("is-locked");
     if (!silent && lastFocus && lastFocus.focus) lastFocus.focus();
   }
+  /* ссылки каталога, закрытые от поисковиков (lib/seo.php → dc_links_filter): не <a href>, а элемент с data-go */
+  function goTo(el, e) { var u = el.getAttribute("data-go"); if (!u) return; if (e && (e.metaKey || e.ctrlKey || e.button === 1)) window.open(u, "_blank"); else location.href = u; }
+  document.addEventListener("click", function (e) { var g = e.target.closest("[data-go]"); if (g && !e.defaultPrevented) goTo(g, e); });
+  document.addEventListener("auxclick", function (e) { var g = e.button === 1 && e.target.closest("[data-go]"); if (g) goTo(g, e); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target && e.target.hasAttribute && e.target.hasAttribute("data-go")) goTo(e.target, e); });
   document.addEventListener("click", function (e) { if (e.target.closest("[data-close]") && openModal) hideModal(); });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && openModal) hideModal();

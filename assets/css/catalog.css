@@ -490,3 +490,10 @@ body.tryon-soon .tsoon { display: grid; place-items: center; position: relative;
 .tabbar::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 160px; background: #fff; pointer-events: none; }
 /* счётчик на значке: растёт вправо от значка, а не наезжает на него при «99+» */
 .tabbar__a .count { left: calc(50% + 3px); right: auto; }
+
+/* ---------- ссылки, закрытые от поисковиков: span[data-go] выглядит и ведёт себя как ссылка ---------- */
+[data-go] { cursor: pointer; }
+.spec-table td [data-go] { color: var(--green); text-decoration: underline; text-underline-offset: 3px; }
+.spec-table td [data-go]:hover { color: var(--green-2); }
+.crumbs [data-go]:hover, .u-link[data-go]:hover { color: var(--green); }
+[data-go]:focus-visible { outline: 2px solid #df372f; outline-offset: 2px; }
