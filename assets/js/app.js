@@ -262,15 +262,21 @@
       clearTimeout(timer);
       if (!r.ok) throw new Error("http " + r.status);
       return r.json().catch(function () { return { ok: true }; });
-    }).then(function (j) { if (j && j.ok === false) throw new Error(j.error || "fail"); return { ok: true }; })
-      .catch(function () { clearTimeout(timer); return { ok: false, wa: CFG.whatsapp + "?text=" + encodeURIComponent(leadText(data)) }; });
+    }).then(function (j) { if (j && j.ok === false) { var e = new Error(j.error || "fail"); e.saved = !!j.saved; throw e; } return { ok: true }; })
+      /* saved — сервер заявку принял и записал, но уведомление менеджеру не настроено: это не сбой, а «остался шаг — WhatsApp» */
+      .catch(function (e) { clearTimeout(timer); return { ok: false, saved: !!(e && e.saved), wa: CFG.whatsapp + "?text=" + encodeURIComponent(leadText(data)) }; });
   }
-  function doneHtml(res, title, text) {
-    return '<div class="lead__done"><span class="lead__done-ic"><svg class="ic"><use href="#i-check"/></svg></span>' +
+  function doneHtml(res, title, text, name) {
+    var step = !res.ok && res.saved && !window.DC_DEMO;      // заявка записана, осталось отправить её менеджеру в WhatsApp
+    if (step) {
+      title = "Остался один шаг" + (name ? ", " + name : "");
+      text = "Отправьте заявку менеджеру в WhatsApp — текст уже заполнен, останется нажать «Отправить». Ответим в течение " + CFG.managerReply + " (" + CFG.hours + ").";
+    }
+    return '<div class="lead__done"><span class="lead__done-ic"><svg class="ic"><use href="#i-' + (step ? "wa" : "check") + '"/></svg></span>' +
       '<h3 class="h3">' + esc(title) + "</h3><p class=\"muted\">" + esc(text) + "</p>" +
-      (res.ok ? "" : '<div class="note note--warn">' + (window.DC_DEMO
+      (res.ok ? "" : (step ? "" : '<div class="note note--warn">' + (window.DC_DEMO
         ? "Это демо-версия сайта: приём заявок заработает после переноса на хостинг. Сейчас заявку можно отправить в WhatsApp одним нажатием."
-        : "Не удалось связаться с сервером — заявка сохранена в браузере. Чтобы мы получили её прямо сейчас, отправьте её в WhatsApp одним нажатием.") + "</div>" +
+        : "Не удалось связаться с сервером — заявка сохранена в браузере. Чтобы мы получили её прямо сейчас, отправьте её в WhatsApp одним нажатием.") + "</div>") +
         '<a class="btn btn--primary" href="' + res.wa + '" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>Отправить в WhatsApp</a>') +
       "</div>";
   }
@@ -292,7 +298,7 @@
     sendLead(data).then(function (res) {
       btn.classList.remove("is-loading");
       var host = form.getAttribute("data-form") === "lead" ? form : form;
-      host.outerHTML = doneHtml(res, "Спасибо, " + (data.name || "заявка принята") + "!", "Менеджер свяжется с вами в течение " + CFG.managerReply + " (" + CFG.hours + "). Если пишете ночью — ответим утром.");
+      host.outerHTML = doneHtml(res, "Спасибо, " + (data.name || "заявка принята") + "!", "Менеджер свяжется с вами в течение " + CFG.managerReply + " (" + CFG.hours + "). Если пишете ночью — ответим утром.", data.name || "");
       if (form.getAttribute("data-form") === "checkout") cart.clear();
     });
   });
@@ -454,7 +460,9 @@
       body.innerHTML = '<div class="quiz__done-head"><span class="lead__done-ic"><svg class="ic"><use href="#i-check"/></svg></span><div><h2 class="quiz__q" id="quizTitle">' +
         (quiz.skipped ? "Ваша подборка" : "Подборка готова") + '</h2><p class="quiz__hint" style="margin:0">' +
         (quiz.skipped ? "Понравится что-то — примерьте на стенах или оставьте заявку, посчитаем рулоны." : "Менеджер пришлёт расширенную подборку и расчёт в течение " + CFG.managerReply + ". А пока — лучшие совпадения:") + "</p></div></div>" +
-        (res.ok ? "" : '<div class="note note--warn" style="margin-top:16px">Сервер заявок недоступен. <a href="' + res.wa + '" target="_blank" rel="noopener"><b>Отправьте подборку в WhatsApp</b></a> — так мы получим её сразу.</div>') +
+        (res.ok ? "" : (res.saved && !window.DC_DEMO
+          ? '<div class="note" style="margin-top:16px">Остался один шаг: <a href="' + res.wa + '" target="_blank" rel="noopener"><b>отправьте подборку в WhatsApp</b></a> — менеджер получит её сразу.</div>'
+          : '<div class="note note--warn" style="margin-top:16px">Сервер заявок недоступен. <a href="' + res.wa + '" target="_blank" rel="noopener"><b>Отправьте подборку в WhatsApp</b></a> — так мы получим её сразу.</div>')) +
         '<div class="quiz__result" data-quiz-res></div>' +
         '<div class="hero__cta" style="margin-top:22px"><a class="btn btn--primary" href="/primerka?p=' + tp[0].id + '">Примерить на стенах<svg class="ic"><use href="#i-arrow"/></svg></a><a class="btn btn--ghost" href="' + qs + '">Смотреть всё в каталоге</a></div>';
       var box = $("[data-quiz-res]", body);
